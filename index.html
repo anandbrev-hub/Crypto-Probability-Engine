@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Crypto High Probability Engine</title>
+  <style>
+    body {
+      background:#0f172a; color:#e5e7eb;
+      font-family:Arial; display:flex;
+      justify-content:center; align-items:center; height:100vh;
+    }
+    .card {
+      width:420px; background:#020617;
+      padding:20px; border-radius:14px;
+      box-shadow:0 0 25px rgba(0,0,0,.6);
+    }
+    button {
+      width:100%; padding:10px;
+      border:none; border-radius:8px;
+      background:#22c55e; font-size:16px;
+    }
+    .box {margin-top:10px; padding:10px; background:#111827; border-radius:8px;}
+  </style>
+</head>
+<body>
+<div class="card">
+  <h2 align="center">Crypto Probability Engine</h2>
+  <button onclick="run()">Fetch Live Data</button>
+
+  <div class="box" id="live"></div>
+  <div class="box" id="analysis"></div>
+  <div class="box" id="trade"></div>
+</div>
+
+<script>
+async function run(){
+  try{
+    let btc = await fetch("https://api.coingecko.com/api/v3/coins/bitcoin?localization=false&tickers=false&market_data=true");
+    let b = await btc.json();
+
+    let global = await fetch("https://api.coingecko.com/api/v3/global");
+    let g = await global.json();
+
+    let price = b.market_data.current_price.usd;
+    let ch = b.market_data.price_change_percentage_24h;
+    let high = b.market_data.high_24h.usd;
+    let low = b.market_data.low_24h.usd;
+    let mcapCh = b.market_data.market_cap_change_percentage_24h;
+    let dominance = g.data.market_cap_percentage.btc;
+
+    let range = ((high-low)/price)*100;
+    let momentum = (price - low)/(high-low+1) * 100;
+    let volatility = Math.abs(ch);
+
+    // Composite Score
+    let score = 50;
+    score += ch * 2;
+    score += mcapCh;
+    score += (momentum-50)*0.5;
+    score -= volatility * 0.8;
+    score -= (dominance-50)*0.3;
+
+    if(score>100) score=100;
+    if(score<0) score=0;
+
+    let bias = "WAIT";
+    if(score>65) bias="LONG";
+    if(score<35) bias="SHORT";
+
+    document.getElementById("live").innerHTML = `
+      <b>BTC:</b> $${price}<br>
+      <b>24h Change:</b> ${ch.toFixed(2)}%<br>
+      <b>High–Low Range:</b> ${range.toFixed(2)}%<br>
+      <b>BTC Dominance:</b> ${dominance.toFixed(2)}%
+    `;
+
+    document.getElementById("analysis").innerHTML = `
+      <b>Momentum:</b> ${momentum.toFixed(1)}<br>
+      <b>Volatility:</b> ${volatility.toFixed(2)}<br>
+      <b>Market Cap Change:</b> ${mcapCh.toFixed(2)}%
+    `;
+
+    document.getElementById("trade").innerHTML = `
+      <h3>Trade Engine</h3>
+      <b>Probability Score:</b> ${score.toFixed(1)} / 100<br>
+      <b>Bias:</b> ${bias}<br>
+      <small>65+ = Long Zone | 35- = Short Zone | Between = No Trade</small>
+    `;
+  }catch(e){
+    document.getElementById("live").innerHTML="API Error";
+  }
+}
+</script>
+</body>
+</html>
